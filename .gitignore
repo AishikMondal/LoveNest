@@ -1,0 +1,10 @@
+node_modules/
+data/
+dist/
+release/
+.env*
+*.sqlite*
+*.log
+.DS_Store
+*.pem
+integration-test.mjs

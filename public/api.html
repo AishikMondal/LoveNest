@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>LoveNest · API</title>
+  <style>
+    body {
+      margin: 5vh auto;
+      padding: 0 20px;
+      max-width: 800px;
+      background: #fff6f3;
+      color: #562337;
+      font: 16px/1.6 system-ui;
+    }
+    h1,
+    h2,
+    a {
+      color: #a02049;
+    }
+    code {
+      color: #892345;
+      overflow-wrap: anywhere;
+    }
+    dt {
+      font-weight: bold;
+      margin-top: 12px;
+    }
+    dd {
+      margin-left: 0;
+    }
+    dl {
+      background: #fff;
+      border: 1px solid #ffd3de;
+      border-radius: 20px;
+      padding: 20px;
+    }
+    img {
+      vertical-align: middle;
+    }
+  </style>
+  <a href="/">← Home</a>
+  <h1><img alt="" width="50" src="/mark.svg" /> LoveNest API</h1>
+  <p>
+    The web and Windows clients share one HTTP API and one WebSocket endpoint.
+    Send JSON from the configured origin, except for binary file uploads. A
+    successful start sets an HttpOnly device cookie. Every protected request
+    uses that cookie. All timestamps are Unix milliseconds.
+  </p>
+  <h2>Connection</h2>
+  <dl>
+    <dt><a href="/api/health">GET /api/health</a></dt>
+    <dd>Check service health and whether new spaces require a setup key.</dd>
+    <dt>POST /api/start</dt>
+    <dd>
+      Create with <code>{display, label, password?}</code>. Join a partner with
+      <code>{code, display, label}</code>. Link your device with
+      <code>{code, label}</code>. Codes last ten minutes.
+    </dd>
+    <dt>POST /api/invites</dt>
+    <dd>
+      Send <code>{kind:"device"}</code> or <code>{kind:"partner"}</code>. Use
+      each code only once. The owner issues partner invites.
+    </dd>
+    <dt>PATCH /api/profile</dt>
+    <dd>
+      Send a name or an avatar ID from your shared album. Omit avatar to keep
+      your current photo. Set avatar to null to remove it.
+    </dd>
+    <dt>PUT /api/profile/photo</dt>
+    <dd>
+      Upload a still JPEG, PNG or WebP as application/octet-stream, up to 5 MiB
+      and 25 megapixels. This replaces your portrait without creating a shared
+      album entry.
+    </dd>
+    <dt>GET /api/portraits/:revision</dt>
+    <dd>
+      Fetch the current image within your space. Replaced URLs expire
+      immediately.
+    </dd>
+    <dt>DELETE /api/devices/:id · DELETE /api/partner</dt>
+    <dd>
+      Revoke your device or, as owner, remove a partner. Existing shared items
+      remain.
+    </dd>
+  </dl>
+  <h2>Shared content</h2>
+  <dl>
+    <dt><a href="/api/state">GET /api/state</a></dt>
+    <dd>
+      Fetch your current profile, devices, pair, items, streak and today's
+      contributions.
+    </dd>
+    <dt>POST /api/items</dt>
+    <dd>
+      Send <code>{id,kind,body,color?,eventTime?}</code>. Use a fresh UUID for
+      each new item and reuse it for retries. Kinds are note, goal, date and
+      heart. Dates require eventTime. Colors are lemon, peach, rose and lilac.
+    </dd>
+    <dt>PATCH /api/items/:id</dt>
+    <dd>
+      Send the full editable snapshot
+      <code>{version,body,color,done,eventTime}</code>. Use a boolean for done.
+      A 409 means the snapshot is stale. Fetch current state and let the user
+      reconcile the draft.
+    </dd>
+    <dt>DELETE /api/items/:id?version=N</dt>
+    <dd>Remove an item for both members.</dd>
+    <dt>POST /api/files/:id?name=filename</dt>
+    <dd>
+      Raw application/octet-stream, up to 5 MiB. Use a UUID and URL-encode the
+      filename. JPEG, PNG, PDF and text only.
+    </dd>
+    <dt>GET /api/files/:id</dt>
+    <dd>Private file. Append <code>?save=1</code> to request a download.</dd>
+    <dt>WebSocket /live</dt>
+    <dd>
+      Open with the same host and authenticated cookie, using WSS over HTTPS. On
+      each <code>{online:[...]}</code> message refresh state. The event is a
+      hint. The database owns the current version.
+    </dd>
+  </dl>
+  <p>
+    Errors return an error string. Check for 400 validation, 401 expired
+    session, 403 permission, 404 missing item, 409 conflict, 413 upload limit,
+    415 unsupported media and 429 throttling.
+  </p>
+</html>

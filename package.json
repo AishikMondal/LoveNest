@@ -1,0 +1,68 @@
+{
+  "name": "lovenest-desktop",
+  "private": true,
+  "version": "0.2.0",
+  "description": "A shared desktop for two",
+  "main": "desktop/main.cjs",
+  "type": "module",
+  "engines": {
+    "node": ">=24.14.0"
+  },
+  "scripts": {
+    "start": "node server/main.js",
+    "build": "tsc --noEmit && vite build",
+    "dev": "npm run build && npm start",
+    "desktop": "electron .",
+    "test": "node --test test/*.test.js",
+    "dist:win": "npm run build && electron-builder --win nsis --x64 --publish never",
+    "demo": "node server/demo.js",
+    "stage:server": "node scripts/package-server.mjs"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.1.0",
+    "helmet": "^8.1.0",
+    "sharp": "^0.35.6",
+    "ws": "^8.18.3",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@fontsource/caveat": "^5.2.0",
+    "@fontsource/nunito": "^5.2.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@types/three": "^0.184.0",
+    "electron": "^45.0.0",
+    "electron-builder": "^26.0.0",
+    "lucide-react": "^0.577.0",
+    "prettier": "^3.6.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "three": "^0.184.0",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.0"
+  },
+  "build": {
+    "appId": "app.lovenest.pair",
+    "productName": "LoveNest",
+    "files": [
+      "desktop/**",
+      "dist/**",
+      "package.json"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "win": {
+      "icon": "desktop/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "electron-winstaller@5.4.0": true
+  }
+}

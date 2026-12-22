@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <title>Connect LoveNest</title>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none';style-src 'unsafe-inline'"
+    />
+    <style>
+      body {
+        padding: 24px;
+        background: #fff1ee;
+        color: #842340;
+        font: 16px/1.4 system-ui;
+      }
+      input,
+      button {
+        font: inherit;
+        padding: 10px 15px;
+        border-radius: 14px;
+        border: 1px solid #ffa9b6;
+      }
+      input {
+        width: 90%;
+      }
+      button {
+        background: #c83159;
+        color: white;
+        margin-top: 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <h2>Connect your nest ♡</h2>
+    <p>
+      Use the HTTPS address of your own server. For local development start the
+      server first with npm start.
+    </p>
+    <form>
+      <input
+        type="url"
+        aria-label="Server address"
+        required
+        value="http://localhost:4310"
+      /><button>Save and restart</button>
+    </form>
+    <p id="error"></p>
+  </body>
+</html>

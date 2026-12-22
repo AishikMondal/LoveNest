@@ -1,0 +1,21 @@
+[Unit]
+Description=LoveNest web, API and WebSocket server
+After=network.target
+
+[Service]
+Type=simple
+User=lovenest
+Group=lovenest
+WorkingDirectory=/opt/lovenest
+EnvironmentFile=/etc/lovenest.env
+ExecStart=/usr/bin/node server/main.js
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ReadWritePaths=/opt/lovenest/data
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
