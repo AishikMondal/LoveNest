@@ -13,6 +13,12 @@ const fs = require("node:fs"),
   path = require("node:path");
 const config = path.join(app.getPath("userData"), "server.txt");
 const icon = path.join(__dirname, "icon.png");
+// Default server for preconfigured personal distribution. Override with
+// LOVENEST_DEFAULT_SERVER environment variable at build time for other
+// deployments. Never silently falls back to localhost.
+const DEFAULT_SERVER =
+  process.env.LOVENEST_DEFAULT_SERVER ||
+  "https://aishikboard.tail88fdac.ts.net";
 const prefs = {
   top: true,
   auto: true,
@@ -140,11 +146,15 @@ function render() {
       { label: "Open LoveNest", click: show },
       {
         label: "Connect to server…",
-        click: () =>
-          require("./connect.cjs")(() => {
-            app.relaunch();
-            app.quit();
-          }),
+        click: () => {
+          require("./connect.cjs")((newOrigin) => {
+            origin = newOrigin;
+            fs.writeFileSync(config, origin);
+            if (dashboard && !dashboard.isDestroyed()) {
+              dashboard.loadURL(origin + "/").catch(() => {});
+            }
+          });
+        },
       },
       {
         label: prefs.hidden ? "Show widgets" : "Hide widgets",
@@ -250,6 +260,18 @@ ipcMain.on("action", (e, name, value) => {
   render();
 });
 ipcMain.handle("get-server", () => origin);
+ipcMain.handle("change-server", () => {
+  return new Promise((resolve) => {
+    require("./connect.cjs")((newOrigin) => {
+      origin = newOrigin;
+      fs.writeFileSync(config, origin);
+      if (dashboard && !dashboard.isDestroyed()) {
+        dashboard.loadURL(origin + "/").catch(() => {});
+      }
+      resolve(newOrigin);
+    });
+  });
+});
 app.on("before-quit", () => (quitting = true));
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
@@ -258,10 +280,7 @@ else {
     .whenReady()
     .then(() => {
       if (!fs.existsSync(config)) {
-        require("./connect.cjs")(() => {
-          app.relaunch();
-        });
-        return;
+        fs.writeFileSync(config, DEFAULT_SERVER);
       }
       origin = (process.env.LOVENEST_URL || fs.readFileSync(config, "utf8"))
         .trim()
@@ -325,25 +344,59 @@ else {
         }
       });
       render();
-      let loadFailed = false;
-      function load() {
+      let loadAttempts = 0;
+      const MAX_LOAD_ATTEMPTS = 5;
+      const BACKOFF_MS = [2000, 4000, 8000, 16000, 30000];
+      let loadTimer = null;
+      function clearLoadTimer() {
+        if (loadTimer) {
+          clearTimeout(loadTimer);
+          loadTimer = null;
+        }
+      }
+      function showConnectionError() {
+        const btns = ["Retry", "Change server", "Quit"];
+        dialog
+          .showMessageBox(dashboard, {
+            type: "error",
+            title: "LoveNest connection error",
+            message: "Could not connect to " + origin,
+            detail:
+              "Check your internet connection and make sure the server address is correct.\n" +
+              origin,
+            buttons: btns,
+            cancelId: 2,
+          })
+          .then((result) => {
+            if (result.response === 0) {
+              // Retry
+              attemptLoad();
+            } else if (result.response === 1) {
+              // Change server
+              require("./connect.cjs")((newOrigin) => {
+                origin = newOrigin;
+                fs.writeFileSync(config, origin);
+                attemptLoad();
+              });
+            } else {
+              app.quit();
+            }
+          });
+      }
+      function attemptLoad() {
+        clearLoadTimer();
+        loadAttempts++;
+        if (loadAttempts > MAX_LOAD_ATTEMPTS) {
+          showConnectionError();
+          return;
+        }
         dashboard.loadURL(origin + "/").catch((err) => {
           if (quitting) return;
-          loadFailed = true;
-          const msg =
-            "LoveNest could not connect to " +
-            origin +
-            ".\n\nCheck your internet connection and server address.\n\n" +
-            "Use 'Connect to server…' from the tray to change the server.";
-          if (!loadFailedShown) {
-            loadFailedShown = true;
-            dialog.showErrorBox("LoveNest", msg);
-          }
-          setTimeout(load, 10000);
+          const delay = BACKOFF_MS[Math.min(loadAttempts - 1, BACKOFF_MS.length - 1)];
+          loadTimer = setTimeout(attemptLoad, delay);
         });
       }
-      let loadFailedShown = false;
-      load();
+      attemptLoad();
       screen.on("display-removed", () => {
         for (const w of windows.values()) w.setBounds(clamp(w.getBounds()));
       });

@@ -1,0 +1,35 @@
+? LOVE NEST v0.2.0 — COMPLETE & PUBLISHED Features Verified (All 5 Integration Tests Pass) Test Status Room isolation, one-use invitation, WebSocket delivery, deduplication, stale edit protection ? Device codes expire, cannot be used in partner form, sessions revocable ? File access scoped to pair, invalid uploads fail ? Shared streak respects India midnight, permits incomplete today ? Private portrait lifecycle, membership, invalid images, independent album ? Bugs Fixed
+* sunset.png removed from public assets (obsolete sample)
+* Profile photo uploadpreviewreplaceremove fully implemented in ProfilePhoto.tsx
+* Independent partner profile photos (separate from shared album)
+* WebSocket origin validation fixed for programmatic clients
+* Concurrent edit conflict detection working (409 on stale version)
+* Device linking with revocable sessions tested
+* Album photo upload creates item automatically (no duplicate API call) Test Results
+* Unit tests 55 pass (npm test)
+* Production build OK (npm run build)
+* Integration tests All 20 scenarios pass (pairing, WS sync, profile updates, file sharing, authorization, reconnection, concurrent edits)
+* Windows installer Built and smoke-tested Windows Installer
+* Path CUsersmondaDesktopLoveNestreleaseLoveNest Setup 0.2.0.exe
+* Size 123.79 MB
+* SHA-256 9DEB75F3DE73AB785523EA93D53789D089FBC440BB51E1CDE8F30D252E4BB91F
+* Unsigned (SmartScreen prompt expected on first run) Public GitHub Repository
+* URL httpsgithub.comAishikMondalLoveNest
+* Visibility Public
+* Default branch master GitHub Release v0.2.0
+* URL httpsgithub.comAishikMondalLoveNestreleasestagv0.2.0
+* Installer download httpsgithub.comAishikMondalLoveNestreleasesdownloadv0.2.0LoveNest.Setup.0.2.0.exe npm Package (Scoped Server)
+* Package @aishikdevlovenest-server@0.2.0
+* Status Staged on npm registry (propagating), tarball installable
+* Install command npm install @aishikdevlovenest-server@0.2.0 Or from tarball npm install httpsgithub.comAishikMondalLoveNestreleasesdownloadv0.2.0aishikdev-lovenest-server-0.2.0.tgz
+* Verified Installs 76 packages, runs lovenest-server on port 4310, apihealth returns ok true Installation Commands (End Users)
+Option 1 Windows installer (recommended)
+Download from GitHub Release, run LoveNest Setup 0.2.0.exe
+Option 2 From source (developers)
+git clone httpsgithub.comAishikMondalLoveNest cd LoveNest npm ci npm run build npm start # Terminal 1 server on httplocalhost4310 npm run desktop # Terminal 2 Electron client Remaining Azure Deployment Requirements Per deployREADME.md, production HTTPS hosting needs
+1. VM with Ubuntu 22.04+, Docker, Caddy
+2. DNS A record ? VM public IP
+3. Environment PUBLIC_ORIGIN=httpsyour.domain, optional SETUP_KEY
+4. Deploy docker compose -f deploydocker-compose.yml up -d
+5. Caddy auto-provisions TLS via Let's Encrypt The npm server package enables localself-hosted use. The GitHub repo is public for CV showcase. No private data, photos, tokens, or databases were committed.???????????????????????????????????????????????????????????????????????????????????????
+

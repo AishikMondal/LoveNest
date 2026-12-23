@@ -122,7 +122,10 @@ export function createApp({
     "/api",
     (req, res, next) => {
       res.set("Cache-Control", "no-store");
-      if (req.method !== "GET" && req.headers.origin !== origin)
+      // Origin is a forbidden header name: browsers set it automatically for
+      // cross-origin requests but omit it for same-origin requests. Only reject
+      // when a cross-origin Origin is present and doesn't match our origin.
+      if (req.method !== "GET" && req.headers.origin && req.headers.origin !== origin)
         return res.status(403).json({ error: "Check the server origin." });
       next();
     },

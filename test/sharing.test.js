@@ -49,7 +49,7 @@ async function setup(t) {
         }),
     };
   }
-  return { client, advance: (ms) => (now += ms) };
+  return { client, advance: (ms) => (now += ms), url };
 }
 const start = { display: "Mia", label: "Phone" };
 test("room isolation, one-use invitation, WebSocket delivery, deduplication and stale edit protection", async (t) => {
@@ -133,6 +133,33 @@ test("device pairing code can be generated without a partner and coexists with p
   assert.equal(cs.people.length, 2); // partner joined
   // partner code is single-use (fresh client, not yet signed in)
   await d.call("start", { ...start, display: "Sam", code: partnerInvite.code }, 403);
+});
+test("same-origin POST without Origin header is accepted (browser same-origin behavior)", async (t) => {
+  const { client } = await setup(t),
+    a = client(),
+    b = client();
+  await a.call("start", start);
+  const invite = await a.call("invites", { kind: "device" });
+  // Client omits Origin header entirely (as Electron/browser same-origin does).
+  // call() asserts 200 internally.
+  await b.call("start", { label: "PC", code: invite.code });
+  // Cross-origin with wrong Origin is still rejected
+  const setup2 = await setup(t);
+  const c = setup2.client();
+  await c.call("start", { label: "c", display: "C", password: "test-key-123456789012345678901234" });
+  const deviceInvite2 = await c.call("invites", { kind: "device" });
+  const wrongOrigin = await fetch(
+    setup2.url + "/api/start",
+    {
+      method: "POST",
+      headers: {
+        origin: "https://evil.example.com",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ label: "PC2", code: deviceInvite2.code }),
+    },
+  );
+  assert.equal(wrongOrigin.status, 403, "cross-origin POST returned " + wrongOrigin.status);
 });
 test("device code generated on one server is rejected on another (root cause: wrong server URL)", async (t) => {
   // Simulate the production server (where the user created their space)
