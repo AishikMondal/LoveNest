@@ -104,6 +104,36 @@ test("device codes expire, cannot be used in the partner form, and sessions are 
   await a.call("devices/" + bs.device, undefined, 200, "DELETE");
   await b.call("state", undefined, 401);
 });
+test("device pairing code can be generated without a partner and coexists with partner invitation", async (t) => {
+  const { client } = await setup(t),
+    a = client(),
+    b = client(),
+    c = client(),
+    d = client();
+  // a creates a space with no partner
+  await a.call("start", start);
+  // a can generate a device code without having a partner
+  const deviceInvite = await a.call("invites", { kind: "device" });
+  assert.equal(deviceInvite.code.length, 12);
+  // a can independently generate a partner code (device code not invalidated)
+  const partnerInvite = await a.call("invites", { kind: "partner" });
+  // wrong-type rejection: device code cannot be used with a display name (partner form)
+  await b.call("start", { ...start, display: "Alex", code: deviceInvite.code }, 400);
+  // wrong-type rejection: partner code cannot be used without a display name (device form)
+  await c.call("start", { label: "PC", code: partnerInvite.code }, 400);
+  // device code links b as the same person as a
+  await b.call("start", { label: "PC", code: deviceInvite.code });
+  const bs = await b.call("state");
+  const as = await a.call("state");
+  assert.equal(bs.me, as.me); // same person
+  // partner code creates c as a separate partner person
+  await c.call("start", { ...start, display: "Alex", code: partnerInvite.code });
+  const cs = await c.call("state");
+  assert.notEqual(cs.me, as.me); // different person
+  assert.equal(cs.people.length, 2); // partner joined
+  // partner code is single-use (fresh client, not yet signed in)
+  await d.call("start", { ...start, display: "Sam", code: partnerInvite.code }, 403);
+});
 test("file access is scoped to the pair, and invalid uploads fail", async (t) => {
   const { client } = await setup(t),
     a = client(),

@@ -275,12 +275,21 @@ function Dashboard({
         ) : (
           <strong>{other ? "Paired ♡" : "Ready to pair"}</strong>
         )}
+        {!other && (
+          <button
+            className="primary"
+            onClick={() => makeCode("partner")}
+          >
+            <Monitor />
+            Invite partner
+          </button>
+        )}
         <button
           className="primary"
-          onClick={() => makeCode(other ? "device" : "partner")}
+          onClick={() => makeCode("device")}
         >
           <Monitor />
-          {other ? "Link my device" : "Invite partner"}
+          Link my device
         </button>
         {code && (
           <small>
