@@ -45,6 +45,7 @@ declare global {
       action: (key: string, value?: string | boolean) => void;
       sync: (items: Item[]) => void;
       listen: (fn: (msg: Settings) => void) => () => void;
+      getServer: () => Promise<string>;
     };
   }
 }

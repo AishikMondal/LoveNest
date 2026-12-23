@@ -87,6 +87,7 @@ function Dashboard({
       expires: number;
       kind: string;
     }>(),
+    [serverUrl, setServerUrl] = useState<string>(),
     [busy, wait] = useState(false),
     [toast, tell] = useState(""),
     [theme, choose] = useState(localStorage.theme || "pink"),
@@ -135,6 +136,10 @@ function Dashboard({
     }
     previous.current = ["start", ...s.items.map((x) => x.id)];
   }, [s]);
+  useEffect(() => {
+    const gs = window.nest?.getServer;
+    if (gs) gs().then(setServerUrl).catch(() => {});
+  }, []);
   function go(i: number) {
     choosePhoto(null);
     show(i);
@@ -514,6 +519,25 @@ function Dashboard({
           <option value="violet">Lavender</option>
         </select>
       </label>
+      {serverUrl && (
+        <label>
+          Server
+          <span
+            title={serverUrl}
+            style={{
+              whiteSpace: "nowrap",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              display: "inline-block",
+              maxWidth: 200,
+              fontSize: 12,
+              color: "#666",
+            }}
+          >
+            {serverUrl}
+          </span>
+        </label>
+      )}
       {settings && (
         <>
           <h2>Desktop widgets</h2>

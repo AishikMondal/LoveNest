@@ -249,6 +249,7 @@ ipcMain.on("action", (e, name, value) => {
       }
   render();
 });
+ipcMain.handle("get-server", () => origin);
 app.on("before-quit", () => (quitting = true));
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
@@ -256,16 +257,28 @@ else {
   app
     .whenReady()
     .then(() => {
-      if (!fs.existsSync(config))
-        fs.writeFileSync(config, "http://localhost:4310");
+      if (!fs.existsSync(config)) {
+        require("./connect.cjs")(() => {
+          app.relaunch();
+        });
+        return;
+      }
       origin = (process.env.LOVENEST_URL || fs.readFileSync(config, "utf8"))
         .trim()
         .replace(/\/$/, "");
       if (
         !/^http:\/\/localhost:431[01]$/.test(origin) &&
         (!origin.startsWith("https://") || new URL(origin).origin !== origin)
-      )
-        throw Error("Expected the HTTPS origin of your own LoveNest server.");
+      ) {
+        dialog.showErrorBox(
+          "LoveNest",
+          "Invalid server URL in " +
+            config +
+            ". Use Connect to server… from the tray to set a valid HTTPS address.",
+        );
+        app.quit();
+        return;
+      }
       storage = path.join(
         app.getPath("userData"),
         "widgets-" +
@@ -312,20 +325,24 @@ else {
         }
       });
       render();
-      let prompted = false;
+      let loadFailed = false;
       function load() {
-        dashboard.loadURL(origin + "/").catch(() => {
+        dashboard.loadURL(origin + "/").catch((err) => {
           if (quitting) return;
-          setTimeout(load, 6000);
-          if (!prompted && dashboard.isVisible()) {
-            prompted = true;
-            require("./connect.cjs")(() => {
-              app.relaunch();
-              app.quit();
-            });
+          loadFailed = true;
+          const msg =
+            "LoveNest could not connect to " +
+            origin +
+            ".\n\nCheck your internet connection and server address.\n\n" +
+            "Use 'Connect to server…' from the tray to change the server.";
+          if (!loadFailedShown) {
+            loadFailedShown = true;
+            dialog.showErrorBox("LoveNest", msg);
           }
+          setTimeout(load, 10000);
         });
       }
+      let loadFailedShown = false;
       load();
       screen.on("display-removed", () => {
         for (const w of windows.values()) w.setBounds(clamp(w.getBounds()));

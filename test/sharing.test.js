@@ -134,6 +134,68 @@ test("device pairing code can be generated without a partner and coexists with p
   // partner code is single-use (fresh client, not yet signed in)
   await d.call("start", { ...start, display: "Sam", code: partnerInvite.code }, 403);
 });
+test("device code generated on one server is rejected on another (root cause: wrong server URL)", async (t) => {
+  // Simulate the production server (where the user created their space)
+  const prodOrigin = "https://aishikboard.tail88fdac.ts.net";
+  const prodApp = createApp({ clock: () => Date.now(), origin: prodOrigin, key: "test-key-123456789012345678901234" });
+  prodApp.server.listen(0, "127.0.0.1");
+  await once(prodApp.server, "listening");
+  t.after(prodApp.close);
+  const prodUrl = "http://127.0.0.1:" + prodApp.server.address().port;
+
+  // Simulate the misconfigured Electron app pointing to localhost
+  const localApp = createApp({ clock: () => Date.now(), origin: "http://localhost:4310" });
+  localApp.server.listen(0, "127.0.0.1");
+  await once(localApp.server, "listening");
+  t.after(localApp.close);
+  const localUrl = "http://127.0.0.1:" + localApp.server.address().port;
+
+  async function prodClient() {
+    let cookie = "";
+    async function call(path, body, expected = 200, method = body ? "POST" : "GET") {
+      const res = await fetch(prodUrl + "/api/" + path, {
+        method,
+        headers: { origin: prodOrigin, cookie, "content-type": "application/json" },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      assert.equal(res.status, expected, path + " returned " + res.status);
+      if (res.headers.has("set-cookie"))
+        cookie = res.headers.get("set-cookie").split(";")[0];
+      return res.headers.get("content-type").includes("json") ? res.json() : res.text();
+    }
+    return { call };
+  }
+  async function localClient() {
+    let cookie = "";
+    async function call(path, body, expected = 200, method = body ? "POST" : "GET") {
+      const res = await fetch(localUrl + "/api/" + path, {
+        method,
+        headers: { origin: localUrl, cookie, "content-type": "application/json" },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      assert.equal(res.status, expected, path + " returned " + res.status);
+      if (res.headers.has("set-cookie"))
+        cookie = res.headers.get("set-cookie").split(";")[0];
+      return res.headers.get("content-type").includes("json") ? res.json() : res.text();
+    }
+    return { call };
+  }
+
+  const prod = await prodClient();
+  const local = await localClient();
+
+  // Phone creates a space on production
+  await prod.call("start", { label: "phone", display: "User", password: "test-key-123456789012345678901234" });
+  const deviceInvite = await prod.call("invites", { kind: "device" });
+  assert.equal(deviceInvite.code.length, 12);
+
+  // Electron (misconfigured to localhost) tries to use the production device code
+  await local.call("start", { label: "pc", code: deviceInvite.code }, 403);
+
+  // Same device code works when pointed at the correct (production) server
+  const correctClient = await prodClient();
+  await correctClient.call("start", { label: "pc", code: deviceInvite.code }, 200);
+});
 test("file access is scoped to the pair, and invalid uploads fail", async (t) => {
   const { client } = await setup(t),
     a = client(),
