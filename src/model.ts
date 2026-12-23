@@ -72,6 +72,7 @@ export async function api(path: string, method = "GET", data?: unknown) {
     method,
     headers: {
       "Content-Type": upload ? "application/octet-stream" : "application/json",
+      origin: location.origin,
     },
     body: upload ? data : JSON.stringify(data),
   });
