@@ -193,7 +193,7 @@ export function createApp({
           person,
           space,
           role,
-          name.parse(display),
+          name.parse(display ?? label),
         );
       run(
         "INSERT INTO devices VALUES(?,?,?,?,?)",

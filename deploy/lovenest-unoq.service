@@ -1,0 +1,22 @@
+[Unit]
+Description=LoveNest web, API and WebSocket server (Arduino UNO Q)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=arduino
+Group=arduino
+WorkingDirectory=/home/arduino/lovenest
+EnvironmentFile=/home/arduino/lovenest/lovenest.env
+ExecStart=/usr/local/bin/node server/main.js
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ReadWritePaths=/home/arduino/lovenest/data
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
